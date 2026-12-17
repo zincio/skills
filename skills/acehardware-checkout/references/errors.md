@@ -56,7 +56,7 @@ The error object is nested under `error` — read `body.error.code`, not `body.c
 These appear in `error_type` field on failed orders:
 
 ### Product
-`product_not_found`, `product_out_of_stock`, `product_unavailable`, `invalid_product_url`, `product_variant_required`, `product_variant_unavailable`, `product_quantity_unavailable`, `personalization_not_applied` (the store couldn't take all of a product's `personalization`; nothing was bought)
+`product_not_found`, `product_out_of_stock`, `product_unavailable`, `invalid_product_url`, `product_variant_required`, `product_variant_unavailable`, `product_quantity_unavailable`, `personalization_not_applied` (the store couldn't take all of a product's `personalization`; nothing was bought), `personalization_not_available` (personalization was switched off after the order was queued)
 
 ### Price
 `max_price_exceeded`

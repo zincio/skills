@@ -55,7 +55,7 @@ When your operator wants something put on the item (a name, initials, a monogram
 "products": [{
   "url": "https://www.etsy.com/listing/1234567890/custom-name-mug",
   "quantity": 1,
-  "personalization": "Name: \"Paul\". Font: Script. Color: navy."
+  "personalization": "Name: \"Paul\". Font: Script. Ink color: navy."
 }]
 ```
 
