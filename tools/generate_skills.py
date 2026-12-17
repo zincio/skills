@@ -165,7 +165,7 @@ curl -X POST https://api.zinc.com/orders \\
 - `max_price` is the ceiling **in cents** for the whole order. Zinc refuses rather than exceeding it.
 - `phone_number` is required. Never invent an address — ask your operator.
 - **To buy on your operator's own {{DISPLAY}} account**, pass its `short_id` as `retailer_credentials_id` (`GET /managed-accounts` lists them). The payment method saved on that account pays the retailer, and the wallet is charged the per-order fee only. Omitting the field never means "pick one of mine" — it means the order runs on a Zinc account and the wallet pays for the item. ([retailer accounts](https://www.zinc.com/docs/v2/retailer-accounts.md))
-- Returns `201` with an order `id` and `status: pending`. Retailer, variants, quantities, gift options, idempotency: [Create Order](https://www.zinc.com/docs/v2/api-reference/orders/create-order.md).
+- Returns `201` with an order `id` and `status: pending`. Retailer, variants, quantities, gift options, idempotency: [Create Order](https://www.zinc.com/docs/v2/api-reference/orders/create-order.md).{{PERSONALIZATION}}
 
 ## Track, cancel, return
 
@@ -195,6 +195,29 @@ RETAILER_PRODUCT_SEARCH = """
 UNIVERSAL_PRODUCT_SEARCH = """
 
 **Richer product data (Amazon & Walmart only).** For best-price comparison on those two, use `GET /products/search?query=<term>&retailer=amazon|walmart` (returns `product_id`, `price`, `ship_price`, `stars`, …) and `GET /products/{product_id}/offers?retailer=amazon|walmart` to compare offers by **price and condition** before ordering. On the MPP rail these are `POST /agent/products/search`, `POST /agent/products/offers`, and `POST /agent/products/details`, $0.01 per call."""
+
+# Universal only for now: the per-retailer skills can take it (with the Amazon
+# line only in amazon-checkout) once it has been in use for a while.
+UNIVERSAL_PERSONALIZATION = """
+
+### Personalized items
+
+When your operator wants something put on the item (a name, initials, a monogram) and the listing offers it, add `personalization` to that product:
+
+```json
+"products": [{
+  "url": "https://www.etsy.com/listing/1234567890/custom-name-mug",
+  "quantity": 1,
+  "personalization": "Name: \\"Paul\\". Font: Script. Color: navy."
+}]
+```
+
+- **Quote the text.** Text in double quotes goes on exactly as written, never shortened or reworded. After it, name the item's own options: font, thread or ink color, placement. At most 250 characters.
+- **It's strict.** If the store can't take all of it, the order fails with `personalization_not_applied` and nothing is bought, rather than a plain item. A personalization fee counts toward `max_price`, so leave room.
+- Every unit of a line gets the same personalization. For two names, send two lines with the same `url`.
+- Only what goes on the item. The variant (size, color), quantity, gift messages, shipping, price and images have their own fields or aren't offered, and asking for them here is refused with `422 personalization_out_of_scope`.
+- **Amazon needs your operator's own account.** Pass `retailer_credentials_id`; without it the order is refused with `422 personalization_not_available`.
+- Once placed, each item's `personalization_outcome` says what was entered: `status: applied` and the fields as the store shows them in the cart."""
 
 RETAILER_DESCRIPTION = (
     "Discover, buy, track, and return real products from {{DISPLAY}} ({{DOMAIN}}) through "
@@ -323,6 +346,7 @@ def variant_tokens(r):
             "URL_DESC": "Direct product page URL on a supported retailer",
             "PRODUCT_SEARCH": UNIVERSAL_PRODUCT_SEARCH,
             "FIRST_BUY": UNIVERSAL_FIRST_BUY,
+            "PERSONALIZATION": UNIVERSAL_PERSONALIZATION,
         }
     return {
         "NAME": f"{r['slug']}-checkout",
@@ -338,6 +362,7 @@ def variant_tokens(r):
         "URL_DESC": "Direct {{DISPLAY}} product page URL (on {{DOMAIN}})",
         "PRODUCT_SEARCH": RETAILER_PRODUCT_SEARCH if r["psearch"] else "",
         "FIRST_BUY": RETAILER_FIRST_BUY,
+        "PERSONALIZATION": "",
     }
 
 
