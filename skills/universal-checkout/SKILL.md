@@ -47,6 +47,25 @@ curl -X POST https://api.zinc.com/orders \
 - **To buy on your operator's own Zinc Universal Checkout account**, pass its `short_id` as `retailer_credentials_id` (`GET /managed-accounts` lists them). The payment method saved on that account pays the retailer, and the wallet is charged the per-order fee only. Omitting the field never means "pick one of mine" — it means the order runs on a Zinc account and the wallet pays for the item. ([retailer accounts](https://www.zinc.com/docs/v2/retailer-accounts.md))
 - Returns `201` with an order `id` and `status: pending`. Retailer, variants, quantities, gift options, idempotency: [Create Order](https://www.zinc.com/docs/v2/api-reference/orders/create-order.md).
 
+### Personalized items
+
+When your operator wants something put on the item (a name, initials, a monogram) and the listing offers it, add `personalization` to that product:
+
+```json
+"products": [{
+  "url": "https://www.etsy.com/listing/1234567890/custom-name-mug",
+  "quantity": 1,
+  "personalization": "Name: \"Paul\". Font: Script. Ink color: navy."
+}]
+```
+
+- **Quote the text.** Text in double quotes goes on exactly as written, never shortened or reworded. After it, name the item's own options: font, thread or ink color, placement. At most 250 characters.
+- **It's strict.** If the store can't take all of it, the order fails with `personalization_not_applied` and nothing is bought, rather than a plain item. A personalization fee counts toward `max_price`, so leave room.
+- Every unit of a line gets the same personalization. For two names, send two lines with the same `url`.
+- Only what goes on the item. The variant (size, color), quantity, gift messages, shipping, price and images have their own fields or aren't offered, and asking for them here is refused with `422 personalization_out_of_scope`.
+- **Amazon needs your operator's own account.** Pass `retailer_credentials_id`; without it the order is refused with `422 personalization_not_available`.
+- Once placed, each item's `personalization_outcome` says what was entered: `status: applied` and the fields as the store shows them in the cart.
+
 ## Track, cancel, return
 
 - `GET /orders/{id}` — `status` is one of `pending`, `order_placed` (**success**), `order_failed`, `cancelled`. Shipping lives on `tracking_numbers[].status`. ([statuses](https://www.zinc.com/docs/v2/api-reference/orders/get-order.md), [tracking](https://www.zinc.com/docs/v2/api-reference/orders/tracking.md))
